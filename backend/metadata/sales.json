@@ -1,0 +1,28 @@
+{
+  "model_id": "sales",
+  "tables": [{
+    "name": "Sales",
+    "columns": [
+      {"name": "Brand", "data_type": "string"},
+      {"name": "Category", "data_type": "string"},
+      {"name": "City", "data_type": "string"},
+      {"name": "Customer Name", "data_type": "string"},
+      {"name": "Discount (%)", "data_type": "number"},
+      {"name": "Order Date", "data_type": "date"},
+      {"name": "Order ID", "data_type": "string"},
+      {"name": "Payment Method", "data_type": "string"},
+      {"name": "Sales Channel", "data_type": "string"},
+      {"name": "Sales Representative", "data_type": "string"},
+      {"name": "Total Cost (USD)", "data_type": "number"},
+      {"name": "Unit Cost (USD)", "data_type": "number"}
+    ],
+    "measures": []
+  }],
+  "relationships": [],
+  "filter_mappings": {
+    "payment_method": {"table": "Sales", "column": "Payment Method"},
+    "brand": {"table": "Sales", "column": "Brand"},
+    "category": {"table": "Sales", "column": "Category"},
+    "city": {"table": "Sales", "column": "City"}
+  }
+}

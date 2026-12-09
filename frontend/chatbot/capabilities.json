@@ -1,0 +1,11 @@
+{
+  "dataRoles": [{ "displayName": "Filter Context", "name": "filterContext", "kind": "Measure", "description": "Optional context measures such as Chatbot Payment Context." }],
+  "objects": {
+    "chatSettings": { "properties": { "backendUrl": { "type": { "text": true } }, "modelAlias": { "type": { "text": true } }, "chatbotTitle": { "type": { "text": true } }, "welcomeMessage": { "type": { "text": true } }, "showFilters": { "type": { "bool": true } } } }
+  },
+  "supportsLandingPage": true,
+  "supportsKeyboardFocus": true,
+  "supportsEmptyDataView": true,
+  "dataViewMappings": [{ "table": { "rows": { "select": [{ "for": { "in": "filterContext" } }] } } }],
+  "privileges": [{ "name": "WebAccess", "essential": true, "parameters": ["http://localhost:8000"] }]
+}
