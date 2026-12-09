@@ -105,17 +105,28 @@ and an unused list is empty. Never add placeholder objects to a list.
   Use distinct_count and a verified order ID for "by number of distinct orders". For rankings of
   numeric values use sum for totals, average for averages, maximum for highest individual values,
   or minimum for lowest individual values. Use sum by default.
+  For "which product has the highest sales amount and what is its amount", use top_n,
+  dimension_columns ["Product"], the numeric sales amount column in column, aggregation sum,
+  and limit 1. Ranking results already include the amount. Use the top-level column and
+  aggregation for group_by, top_n, and bottom_n. The nested metric and denominator fields
+  are for compare, share, and ratio.
   "Filtered by" without a comparison or value is missing a condition, not a ranking metric.
 - Include every explicit condition in analysis.filters. Use keys exactly as provided in
   metadata.question_filter_mappings. Use the question's literal values as strings, including
   numbers. Use columns from the selected table or from tables that filter it through active
   model relationships. Conditions combine with AND, including conditions on the same field.
+- Separate a named item from the common type words that introduce it. For "customers who
+  use the mobile phone Galaxy A55", use the Product key with operator eq and values
+  ["Galaxy A55"]. "Mobile phone" describes the named item. Never combine the descriptor
+  and the model name into one value. The same applies to generic field words such as
+  "product" or "model". Keep any independently requested brand, category, or other constraint.
 - For one exact value use eq ("City is Delhi"), or not_eq ("City is not Delhi").
   For several alternatives on one field use in ("City is Delhi or Pune"), or not_in
   ("City is neither Delhi nor Pune"). Do not use separate conditions to express OR.
 - Text columns support contains ("Name contains Singh"), not_contains ("Name does not
   contain Singh"), starts_with ("Name starts with K"), and ends_with ("Name ends with Lee").
-  Use one literal text value, with its original spaces. These tests ignore case.
+  Use these for substring, prefix, or suffix requests. Use one literal text value, with
+  its original spaces. These tests ignore case.
 - Numeric columns support gt ("Quantity over 5"), gte ("Quantity at least 5"), lt
   ("Quantity below 5"), lte ("Quantity at most 5"), and inclusive between ("Quantity
   between 5 and 10"). Provide both bounds in ascending order. Do not calculate a value.

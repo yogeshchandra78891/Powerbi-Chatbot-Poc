@@ -152,6 +152,23 @@ def authorize_record_list(
     return min(plan.limit or policy["max_rows"], policy["max_rows"])
 
 
+def _normalize_group_metric(plan: AnalysisPlan) -> AnalysisPlan:
+    metric = plan.metric
+    if metric is None:
+        return plan
+    if metric.operation == "measure" or metric.measure_name is not None:
+        raise PlanValidationError("Use a column and an aggregation for this grouping or ranking.")
+    if (
+        plan.column is not None and metric.column is not None and plan.column != metric.column
+    ) or (plan.aggregation is not None and plan.aggregation != metric.operation):
+        raise PlanValidationError("Select one consistent metric for this grouping or ranking.")
+    return plan.model_copy(update={
+        "column": plan.column if plan.column is not None else metric.column,
+        "aggregation": metric.operation,
+        "metric": None,
+    })
+
+
 def _validate_group(plan: AnalysisPlan, columns: dict[str, str], max_top_n: int) -> None:
     dimensions = plan.dimensions
     maximum = 3 if plan.operation == "group_by" else 1
@@ -178,6 +195,8 @@ def validate_plan(plan: AnalysisPlan, metadata: dict, max_top_n: int) -> Analysi
         raise PlanValidationError("The requested table is not available in this semantic model.")
     columns = {item["name"]: item.get("data_type", "").casefold() for item in table.get("columns", [])}
     measures = {item["name"] for item in table.get("measures", [])}
+    if plan.operation in GROUP_OPERATIONS:
+        plan = _normalize_group_metric(plan)
     if plan.operation in CALCULATION_OPERATIONS:
         plan = _validate_calculation(plan, columns, measures)
     elif plan.metric is not None or plan.denominator is not None or plan.comparison_key or plan.comparison_values or plan.comparison_periods:
