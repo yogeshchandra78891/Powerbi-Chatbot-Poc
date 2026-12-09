@@ -110,18 +110,18 @@ For a model change made in Power BI Desktop, such as changing the type of a colu
 
 ### Power BI visual
 
-These files live under [`frontend/Chatbot`](frontend/Chatbot).
+These files live under [`frontend/chatbot`](frontend/chatbot).
 
 | File | What it does |
 | --- | --- |
-| [`src/visual.ts`](frontend/Chatbot/src/visual.ts) | Creates the chat UI, receives Power BI updates, tracks the latest filters, and shows selectable chat messages and errors. It also handles **Send**, history restoration, and **Clear**. |
-| [`src/filterContext.ts`](frontend/Chatbot/src/filterContext.ts) | Reads the context measures from the Power BI data view. It maps names such as `Chatbot Sales Channel Context` to `sales_channel`, splits multiple values on `\|`, and leaves out blanks and `__ALL__`. |
-| [`src/api.ts`](frontend/Chatbot/src/api.ts) | Calls the backend for health, chat, and history. It sets timeouts and pairs automatically with the localhost backend. |
-| [`src/types.ts`](frontend/Chatbot/src/types.ts) | Defines the TypeScript shapes for messages and API requests and responses. |
-| [`src/settings.ts`](frontend/Chatbot/src/settings.ts) | Defines what the report author can configure in the Format pane, including the API URL, model alias, title, welcome message, and filter summary. |
-| [`capabilities.json`](frontend/Chatbot/capabilities.json) | Declares the **Filter Context** measure field, how Power BI passes its values, and permission to reach the localhost API. |
-| [`style/visual.less`](frontend/Chatbot/style/visual.less) | Controls how the chat, status, filters, and input look inside the report. |
-| [`pbiviz.json`](frontend/Chatbot/pbiviz.json) and [`package.json`](frontend/Chatbot/package.json) | Define the visual's identity and version, its dependencies, and how it is packaged as an importable `.pbiviz` file. |
+| [`src/visual.ts`](frontend/chatbot/src/visual.ts) | Creates the chat UI, receives Power BI updates, tracks the latest filters, and shows selectable chat messages and errors. It also handles **Send**, history restoration, and **Clear**. |
+| [`src/filterContext.ts`](frontend/chatbot/src/filterContext.ts) | Reads the context measures from the Power BI data view. It maps names such as `Chatbot Sales Channel Context` to `sales_channel`, splits multiple values on `\|`, and leaves out blanks and `__ALL__`. |
+| [`src/api.ts`](frontend/chatbot/src/api.ts) | Calls the backend for health, chat, and history. It sets timeouts and pairs automatically with the localhost backend. |
+| [`src/types.ts`](frontend/chatbot/src/types.ts) | Defines the TypeScript shapes for messages and API requests and responses. |
+| [`src/settings.ts`](frontend/chatbot/src/settings.ts) | Defines what the report author can configure in the Format pane, including the API URL, model alias, title, welcome message, and filter summary. |
+| [`capabilities.json`](frontend/chatbot/capabilities.json) | Declares the **Filter Context** measure field, how Power BI passes its values, and permission to reach the localhost API. |
+| [`style/visual.less`](frontend/chatbot/style/visual.less) | Controls how the chat, status, filters, and input look inside the report. |
+| [`pbiviz.json`](frontend/chatbot/pbiviz.json) and [`package.json`](frontend/chatbot/package.json) | Define the visual's identity and version, its dependencies, and how it is packaged as an importable `.pbiviz` file. |
 
 ### Backend entry points and services
 
