@@ -1,11 +1,11 @@
 {
-  "dataRoles": [{ "displayName": "Filter Context", "name": "filterContext", "kind": "Measure", "description": "Optional context measures such as Chatbot Payment Context." }],
+  "dataRoles": [],
   "objects": {
-    "chatSettings": { "properties": { "backendUrl": { "type": { "text": true } }, "modelAlias": { "type": { "text": true } }, "chatbotTitle": { "type": { "text": true } }, "welcomeMessage": { "type": { "text": true } }, "showFilters": { "type": { "bool": true } } } }
+    "chatSettings": { "properties": { "backendUrl": { "type": { "text": true } }, "modelAlias": { "type": { "text": true } }, "chatbotTitle": { "type": { "text": true } }, "welcomeMessage": { "type": { "text": true } } } }
   },
   "supportsLandingPage": true,
   "supportsKeyboardFocus": true,
   "supportsEmptyDataView": true,
-  "dataViewMappings": [{ "table": { "rows": { "select": [{ "for": { "in": "filterContext" } }] } } }],
+  "dataViewMappings": [],
   "privileges": [{ "name": "WebAccess", "essential": true, "parameters": ["http://localhost:8000"] }]
 }

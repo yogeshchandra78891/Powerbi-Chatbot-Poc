@@ -6,13 +6,13 @@ from secrets import compare_digest
 from uuid import uuid4
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response
-from google.genai.errors import ServerError as GeminiServerError
+from google.genai.errors import APIError as GeminiAPIError, ServerError as GeminiServerError
 
 from app.config import Settings, get_settings
 from app.schemas import ChatRequest, ChatResponse, ErrorDetail
 from app.services.chat_history import append_exchange, begin_exchange, clear_history, is_visual_session, read_history
 from app.services.chatbot_service import ChatbotService
-from app.services.gemini_service import GeminiTimeoutError
+from app.services.gemini_service import GeminiResponseError, GeminiTimeoutError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -27,7 +27,6 @@ def authorize_local_visual(settings: Settings, request: Request, supplied_token:
         error = ChatResponse(
             success=False,
             error=ErrorDetail(code="LOCAL_VISUAL_AUTH_REQUIRED", message="Reimport the visual packaged for this local backend."),
-            mode=settings.app_mode,
             request_id=request_id,
         )
         raise HTTPException(status_code=401, detail=error.model_dump())
@@ -75,13 +74,16 @@ def chat(
         service = ChatbotService(settings)
         entry = None
         if pairing_id is not None and is_visual_session(request.session_id) and request.model_id == settings.model_alias:
-            dataset_id = settings.powerbi_dataset_id if settings.app_mode == "live" else None
-            entry, service.context = begin_exchange(request.model_id, pairing_id, dataset_id)
-        answer, data, filters, dax = service.respond(request)
+            entry, service.context = begin_exchange(request.model_id, pairing_id, settings.powerbi_dataset_id)
+        answer, data, dax = service.respond(request)
         if entry is not None:
-            append_exchange(request.model_id, pairing_id, entry, request.question, answer, service.completed_plan)
-        logger.info("chat completed request_id=%s mode=%s model=%s", request_id, settings.app_mode, request.model_id)
-        return ChatResponse(success=True, answer=answer, data=data, applied_filters=filters, mode=settings.app_mode, request_id=request_id, dax=dax if settings.enable_debug_dax else None)
+            append_exchange(
+                request.model_id, pairing_id, entry, request.question, answer,
+                conversation_result=service.conversation_result,
+                dax=dax,
+            )
+        logger.info("chat completed request_id=%s model=%s", request_id, request.model_id)
+        return ChatResponse(success=True, answer=answer, data=data, request_id=request_id, dax=dax if settings.enable_debug_dax else None)
     except PermissionError as error:
         code, status, message = "POWERBI_AUTH_ERROR", 401, str(error)
     except (ValueError, ConnectionError) as error:
@@ -92,7 +94,13 @@ def chat(
     except GeminiServerError as error:
         logger.warning("Gemini unavailable request_id=%s upstream_status=%s", request_id, error.code)
         code, status, message = "GEMINI_UNAVAILABLE", 503, "Gemini is not working"
+    except GeminiAPIError as error:
+        logger.warning("Gemini rejected request_id=%s upstream_status=%s", request_id, error.code)
+        code, status, message = "GEMINI_ERROR", 502, "Gemini is not working"
+    except GeminiResponseError as error:
+        logger.warning("Gemini response error request_id=%s message=%s", request_id, error)
+        code, status, message = "GEMINI_RESPONSE_ERROR", 502, "Gemini is not working"
     except Exception:
-        logger.exception("chat failed request_id=%s mode=%s", request_id, settings.app_mode)
+        logger.exception("chat failed request_id=%s", request_id)
         code, status, message = "CHAT_SERVICE_ERROR", 502, "The analysis request could not be completed."
-    raise HTTPException(status_code=status, detail=ChatResponse(success=False, error=ErrorDetail(code=code, message=message), mode=settings.app_mode, request_id=request_id).model_dump())
+    raise HTTPException(status_code=status, detail=ChatResponse(success=False, error=ErrorDetail(code=code, message=message), request_id=request_id).model_dump())

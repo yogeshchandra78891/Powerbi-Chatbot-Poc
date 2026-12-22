@@ -40,10 +40,9 @@ class ChatSettingsCard extends FormattingSettingsCard {
     modelAlias = new formattingSettings.TextInput({ name: "modelAlias", displayName: "Semantic model alias", value: "sales", placeholder: "sales" });
     chatbotTitle = new formattingSettings.TextInput({ name: "chatbotTitle", displayName: "Chatbot title", value: "Power BI Assistant", placeholder: "Power BI Assistant" });
     welcomeMessage = new formattingSettings.TextInput({ name: "welcomeMessage", displayName: "Welcome message", value: "Hello! Ask me about your data.", placeholder: "Hello! Ask me about your data." });
-    showFilters = new formattingSettings.ToggleSwitch({ name: "showFilters", displayName: "Display active filters", value: true });
     name: string = "chatSettings";
     displayName: string = "Chatbot";
-    slices: Array<FormattingSettingsSlice> = [this.backendUrl, this.modelAlias, this.chatbotTitle, this.welcomeMessage, this.showFilters];
+    slices: Array<FormattingSettingsSlice> = [this.backendUrl, this.modelAlias, this.chatbotTitle, this.welcomeMessage];
 }
 
 /**

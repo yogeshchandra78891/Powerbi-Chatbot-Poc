@@ -4,7 +4,6 @@ import powerbi from "powerbi-visuals-api";
 import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel";
 import "./../style/visual.less";
 import { checkHealth, clearChat, restoreChat, sendChatRequest } from "./api";
-import { readFilterContext, summariseFilters } from "./filterContext";
 import { ChatMessage } from "./types";
 import { VisualFormattingSettingsModel } from "./settings";
 
@@ -20,14 +19,13 @@ export class Visual implements IVisual {
     private formattingSettings = new VisualFormattingSettingsModel();
     private readonly sessionId = this.createSessionId();
     private messages: ChatMessage[] = [];
-    private filters: Record<string, string[]> = {};
     private activeRequest?: AbortController;
     private healthRequest?: AbortController;
     private historyRequest?: AbortController;
     private localHistoryEnabled = false;
     private historyRestored = false;
     private checkedBackendUrl?: string;
-    private root!: HTMLElement; private titleNode!: HTMLElement; private statusNode!: HTMLElement; private filterNode!: HTMLElement;
+    private root!: HTMLElement; private titleNode!: HTMLElement; private statusNode!: HTMLElement;
     private conversationNode!: HTMLElement; private input!: HTMLTextAreaElement; private sendButton!: HTMLButtonElement; private clearButton!: HTMLButtonElement;
 
     constructor(options: VisualConstructorOptions) {
@@ -42,7 +40,6 @@ export class Visual implements IVisual {
         try {
             const dataView = options.dataViews?.[0];
             this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, dataView);
-            this.filters = readFilterContext(dataView);
             this.applySettings();
             this.root.style.width = `${Math.max(0, options.viewport.width)}px`;
             this.root.style.height = `${Math.max(0, options.viewport.height)}px`;
@@ -61,7 +58,6 @@ export class Visual implements IVisual {
         const icon = document.createElement("span"); icon.className = "chatbot__icon"; icon.textContent = "✦";
         this.titleNode = document.createElement("h2"); heading.append(icon, this.titleNode);
         this.statusNode = document.createElement("span"); this.statusNode.className = "chatbot__status chatbot__status--checking"; this.statusNode.textContent = "Checking"; header.append(heading, this.statusNode);
-        this.filterNode = document.createElement("div"); this.filterNode.className = "chatbot__filters";
         this.conversationNode = document.createElement("main"); this.conversationNode.className = "chatbot__conversation"; this.conversationNode.setAttribute("aria-live", "polite");
         this.conversationNode.tabIndex = 0;
         this.conversationNode.setAttribute("aria-label", "Chat messages");
@@ -83,7 +79,7 @@ export class Visual implements IVisual {
         const actions = document.createElement("div"); actions.className = "chatbot__actions";
         this.clearButton = document.createElement("button"); this.clearButton.className = "chatbot__clear"; this.clearButton.type = "button"; this.clearButton.textContent = "Clear"; this.clearButton.addEventListener("click", () => void this.clearConversation());
         this.sendButton = document.createElement("button"); this.sendButton.className = "chatbot__send"; this.sendButton.type = "button"; this.sendButton.textContent = "Send"; this.sendButton.addEventListener("click", () => void this.sendMessage());
-        actions.append(this.clearButton, this.sendButton); composer.append(this.input, actions); this.root.append(header, this.filterNode, this.conversationNode, composer); this.target.append(this.root);
+        actions.append(this.clearButton, this.sendButton); composer.append(this.input, actions); this.root.append(header, this.conversationNode, composer); this.target.append(this.root);
     }
 
     private handleConversationShortcut(event: KeyboardEvent): void {
@@ -107,7 +103,6 @@ export class Visual implements IVisual {
     private applySettings(): void {
         const card = this.formattingSettings.chatSettingsCard;
         this.titleNode.textContent = card.chatbotTitle.value || "Power BI Assistant";
-        this.filterNode.textContent = `Active filters: ${summariseFilters(this.filters)}`; this.filterNode.hidden = !card.showFilters.value;
         const welcome = card.welcomeMessage.value || "Hello! Ask me about your data.";
         if (this.messages[0]?.content !== welcome) {
             this.messages[0] = { role: "assistant", content: welcome };
@@ -145,8 +140,9 @@ export class Visual implements IVisual {
             const health = await checkHealth(url, controller.signal);
             if (controller.signal.aborted) return;
             this.localHistoryEnabled = health.localAuthRequired;
+            this.applySettings();
             this.statusNode.className = "chatbot__status chatbot__status--connected";
-            this.statusNode.textContent = `${health.mode} connected`;
+            this.statusNode.textContent = "Live connected";
             if (this.localHistoryEnabled) await this.restoreHistory(url);
         }
         catch (error) {
@@ -217,7 +213,14 @@ export class Visual implements IVisual {
         this.renderMessages();
         this.activeRequest = new AbortController();
         this.updateBusyState();
-        try { const response = await sendChatRequest(url, { question, model_id: this.formattingSettings.chatSettingsCard.modelAlias.value || "sales", session_id: this.sessionId, filters: this.filters }, this.activeRequest.signal, this.localHistoryEnabled); this.messages.push({ role: "assistant", content: response.answer || "No answer was returned." }); }
+        try {
+            const response = await sendChatRequest(url, {
+                question,
+                model_id: this.formattingSettings.chatSettingsCard.modelAlias.value || "sales",
+                session_id: this.sessionId,
+            }, this.activeRequest.signal, this.localHistoryEnabled);
+            this.messages.push({ role: "assistant", content: response.answer || "No answer was returned." });
+        }
         catch (error) { if ((error as Error).name !== "AbortError") this.messages.push({ role: "assistant", content: (error as Error).message || "Unable to reach the chatbot backend.", isError: true }); }
         finally { this.activeRequest = undefined; this.updateBusyState(); this.renderMessages(); }
     }

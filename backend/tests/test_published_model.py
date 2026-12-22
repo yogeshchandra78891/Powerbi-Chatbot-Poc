@@ -1,5 +1,4 @@
 from io import BytesIO
-from pathlib import Path
 from unittest.mock import Mock
 
 import pyarrow
@@ -38,11 +37,11 @@ def test_catalog_uses_published_schema_and_dataset_id(monkeypatch):
     assert sales["columns"][0] == {"name": "Sales Amount (USD)", "data_type": "string"}
     assert sales["measures"] == [{"name": "Total Revenue"}]
     assert metadata["relationships"][0]["ToTable"] == "Product"
-    assert metadata["filter_mappings"]["payment_method"] == {"table": "Sales", "column": "Payment Method"}
+    assert sales["columns"][1] == {"name": "Payment Method", "data_type": "string"}
 
 
 def test_metadata_cache_does_not_share_schema_across_datasets():
-    service = MetadataService(Path("unused"))
+    service = MetadataService()
     first = Mock(dataset_id="first")
     first.read_model_schema.return_value = [[{"Name": "Sales"}], [], [], []]
     second = Mock(dataset_id="second")

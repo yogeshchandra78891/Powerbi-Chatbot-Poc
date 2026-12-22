@@ -1,9 +1,37 @@
 from __future__ import annotations
 
 from io import BytesIO
+import re
 
 import pyarrow
 import requests
+
+
+_DAX_LEXEMES = re.compile(
+    r"""(?P<ignored>\s+|//[^\r\n]*|--[^\r\n]*|/\*[\s\S]*?\*/)|"""
+    r"""(?P<quoted>"(?:[^"]|"")*"|'(?:[^']|'')*'|\[(?:[^\]]|\]\])*\])|"""
+    r"""(?P<word>[a-zA-Z_][a-zA-Z_0-9]*)|(?P<other>.)"""
+)
+_WRITE_KEYWORDS = {"ALTER", "CREATE", "DELETE", "DROP", "INSERT", "MERGE", "TRUNCATE", "UPDATE", "UPSERT"}
+
+
+def require_read_only_dax(query: str) -> str:
+    """Accept one result-producing DAX query for the read-only Execute Queries endpoint."""
+    tokens = [
+        (match.lastgroup, match[0].upper()) for match in _DAX_LEXEMES.finditer(query)
+        if match.lastgroup != "ignored"
+    ]
+    keywords = [value for kind, value in tokens if kind == "word"]
+    if (
+        not tokens
+        or tokens[0] not in {("word", "EVALUATE"), ("word", "DEFINE")}
+        or keywords.count("EVALUATE") != 1
+        or keywords.count("DEFINE") != int(tokens[0] == ("word", "DEFINE"))
+        or _WRITE_KEYWORDS.intersection(keywords)
+        or any(kind == "other" and value in {';', '"', "'", "[", "]", "`"} for kind, value in tokens)
+    ):
+        raise ValueError("Gemini must return a single read-only DAX query with one EVALUATE statement.")
+    return query.strip()
 
 
 MODEL_SCHEMA_QUERY = """
@@ -79,6 +107,8 @@ class PowerBIService:
             raise ValueError("The configured Power BI dataset was not found.")
         if response.status_code == 429:
             raise RuntimeError("Power BI is throttling requests. Please try again shortly.")
+        if response.status_code == 400:
+            raise ValueError("Power BI rejected the generated DAX query.")
         if not response.ok:
             raise RuntimeError("Power BI could not execute the analytical query.")
         payload = response.json()

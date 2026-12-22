@@ -75,7 +75,8 @@ export async function sendChatRequest(
 ): Promise<ChatResponse> {
     const headers = new Headers({ "Content-Type": "application/json" });
     if (localAuthRequired) addLocalPairing(headers, baseUrl);
-    return withDeadline(signal, 45000, "The chat request timed out. Try again.", async requestSignal => {
+    // A cold request can read the schema, generate DAX, run it, and format the result.
+    return withDeadline(signal, 125000, "The chat request timed out. Try again.", async requestSignal => {
         const response = await fetch(`${baseUrl.replace(/\/$/, "")}/chat`, {
             method: "POST",
             headers,
@@ -84,21 +85,22 @@ export async function sendChatRequest(
             signal: requestSignal
         });
         const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload || payload.success !== true || typeof payload.answer !== "string") {
+        if (!response.ok || !payload || payload.success !== true || payload.mode !== "live" || typeof payload.answer !== "string") {
             throw new Error(payload?.detail?.error?.message || payload?.error?.message || "The chatbot service returned an invalid response.");
         }
         return payload as ChatResponse;
     });
 }
 
-export async function checkHealth(baseUrl: string, signal: AbortSignal): Promise<{ mode: "Live" | "Mock"; localAuthRequired: boolean }> {
+export async function checkHealth(
+    baseUrl: string, signal: AbortSignal,
+): Promise<{ localAuthRequired: boolean }> {
     return withDeadline(signal, 5000, "Backend connection timed out.", async requestSignal => {
         const response = await fetch(`${baseUrl.replace(/\/$/, "")}/health`, { redirect: "error", signal: requestSignal });
         const payload = await response.json().catch(() => null);
-        if (!response.ok || payload?.status !== "ok") throw new Error("Backend unavailable");
+        if (!response.ok || payload?.status !== "ok" || payload.mode !== "live") throw new Error("Live backend unavailable");
         return {
-            mode: payload.mode === "live" ? "Live" : "Mock",
-            localAuthRequired: payload.local_visual_auth_required === true && new URL(baseUrl).origin === localBackendOrigin
+            localAuthRequired: payload.local_visual_auth_required === true && new URL(baseUrl).origin === localBackendOrigin,
         };
     });
 }
